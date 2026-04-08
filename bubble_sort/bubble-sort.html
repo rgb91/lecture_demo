@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bubble Sort Visualizer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 24px;
+      color: #f8fafc;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px 24px;
+      width: 100%;
+      max-width: 860px;
+      margin-bottom: 16px;
+    }
+
+    /* ── Input row ── */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .controls-row label {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+
+    #customInput {
+      flex: 1;
+      min-width: 160px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f1f5f9;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    #customInput:focus { border-color: #6366f1; }
+    #customInput.error { border-color: #ef4444; }
+
+    button {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.96); }
+
+    .btn-indigo { background: #6366f1; color: #fff; }
+    .btn-indigo:hover { background: #4f46e5; }
+    .btn-slate { background: #334155; color: #e2e8f0; }
+    .btn-slate:hover { background: #475569; }
+
+    #sizeLabel { font-size: 0.85rem; color: #94a3b8; }
+    #sizeSlider {
+      accent-color: #6366f1;
+      width: 90px;
+      cursor: pointer;
+    }
+
+    #errorMsg {
+      color: #f87171;
+      font-size: 0.8rem;
+      margin-top: 6px;
+      min-height: 1em;
+    }
+
+    /* ── Bar chart ── */
+    #chartArea {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 6px;
+      height: 260px;
+      padding: 0 8px 0;
+    }
+
+    .bar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      max-width: 60px;
+    }
+
+    .bar {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      transition: height 0.25s ease, background 0.25s ease;
+    }
+
+    .bar-label {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+
+    /* bar states */
+    .bar.default  { background: #475569; }
+    .bar.comparing { background: #eab308; }   /* yellow */
+    .bar.swapping  { background: #f97316; }   /* orange-red */
+    .bar.sorted    { background: #22c55e; }   /* green */
+
+    /* ── Stats row ── */
+    .stats {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+    .stat { color: #94a3b8; }
+    .stat span { color: #f1f5f9; font-weight: 700; }
+
+    /* ── Playback controls ── */
+    .playback {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-prev, .btn-next { background: #334155; color: #e2e8f0; font-size: 1rem; }
+    .btn-prev:hover, .btn-next:hover { background: #475569; }
+
+    .btn-play { background: #6366f1; color: #fff; min-width: 110px; font-size: 1rem; }
+    .btn-play:hover { background: #4f46e5; }
+    .btn-play.paused { background: #0ea5e9; }
+    .btn-play.paused:hover { background: #0284c7; }
+
+    .btn-reset { background: #1e3a5f; color: #93c5fd; }
+    .btn-reset:hover { background: #1e40af; }
+
+    /* speed */
+    #speedLabel { font-size: 0.85rem; color: #94a3b8; }
+    #speedSlider { accent-color: #6366f1; width: 90px; cursor: pointer; }
+
+    /* legend */
+    .legend {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot {
+      width: 12px; height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .dot-default   { background: #475569; }
+    .dot-comparing { background: #eab308; }
+    .dot-swapping  { background: #f97316; }
+    .dot-sorted    { background: #22c55e; }
+  </style>
+</head>
+<body>
+
+<h1>Bubble Sort Visualizer</h1>
+
+<!-- Input controls -->
+<div class="card">
+  <div class="controls-row">
+    <label for="customInput">Custom list:</label>
+    <input id="customInput" type="text" placeholder="e.g. 5, 3, 8, 1, 9, 2" />
+    <button class="btn-indigo" onclick="loadCustom()">Load</button>
+    <button class="btn-slate" onclick="loadRandom()">Random</button>
+    <label id="sizeLabel" for="sizeSlider">Size: <span id="sizeVal">8</span></label>
+    <input id="sizeSlider" type="range" min="4" max="16" value="8"
+           oninput="document.getElementById('sizeVal').textContent=this.value" />
+  </div>
+  <div id="errorMsg"></div>
+</div>
+
+<!-- Chart -->
+<div class="card">
+  <div id="chartArea"></div>
+</div>
+
+<!-- Stats -->
+<div class="card">
+  <div class="stats">
+    <div class="stat">Pass: <span id="statPass">—</span></div>
+    <div class="stat">Step: <span id="statStep">—</span></div>
+    <div class="stat">Comparisons: <span id="statComps">0</span></div>
+    <div class="stat">Swaps: <span id="statSwaps">0</span></div>
+  </div>
+</div>
+
+<!-- Playback -->
+<div class="card">
+  <div class="playback">
+    <button class="btn-prev" onclick="stepPrev()">◀ Prev</button>
+    <button id="playBtn" class="btn-play" onclick="togglePlay()">▶ Play</button>
+    <button class="btn-next" onclick="stepNext()">Next ▶</button>
+    <button class="btn-reset" onclick="resetViz()">↺ Reset</button>
+    <label id="speedLabel" for="speedSlider">Speed: <span id="speedVal">1x</span></label>
+    <input id="speedSlider" type="range" min="1" max="5" value="3"
+           oninput="onSpeedChange(this.value)" />
+  </div>
+</div>
+
+<!-- Legend -->
+<div class="card">
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot dot-default"></div>Unsorted</div>
+    <div class="legend-item"><div class="legend-dot dot-comparing"></div>Comparing</div>
+    <div class="legend-item"><div class="legend-dot dot-swapping"></div>Swapping</div>
+    <div class="legend-item"><div class="legend-dot dot-sorted"></div>Sorted</div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let steps = [];      // pre-computed steps
+let stepIdx = 0;     // current position in steps[]
+let playing = false;
+let playTimer = null;
+const SPEEDS = [1200, 800, 500, 300, 150]; // ms per step, indexed by slider 1-5
+let currentSpeed = SPEEDS[2]; // default speed (index 2 → slider value 3)
+
+// ── Bubble sort step recorder ───────────────────────────────────────────────
+function computeSteps(arr) {
+  const result = [];
+  const a = [...arr];
+  const n = a.length;
+  let totalComps = 0, totalSwaps = 0;
+  let sortedFrom = n; // everything from sortedFrom onward is sorted
+
+  // Initial state
+  result.push({ array: [...a], comparing: [], swapped: false, sortedFrom, pass: 0, comps: 0, swaps: 0 });
+
+  for (let pass = 1; pass < n; pass++) {
+    let swappedThisPass = false;
+    for (let j = 0; j < sortedFrom - 1; j++) {
+      totalComps++;
+      const doSwap = a[j] > a[j + 1];
+
+      // Step 1: highlight the comparison (pre-swap)
+      result.push({
+        array: [...a],
+        comparing: [j, j + 1],
+        swapped: false,
+        sortedFrom,
+        pass,
+        comps: totalComps,
+        swaps: totalSwaps,
+      });
+
+      // Step 2: if swap needed, perform it and record separately
+      if (doSwap) {
+        [a[j], a[j + 1]] = [a[j + 1], a[j]];
+        totalSwaps++;
+        swappedThisPass = true;
+        result.push({
+          array: [...a],
+          comparing: [j, j + 1],
+          swapped: true,
+          sortedFrom,
+          pass,
+          comps: totalComps,
+          swaps: totalSwaps,
+        });
+      }
+    }
+    sortedFrom--;
+    // Mark end of pass (show newly sorted element)
+    result.push({
+      array: [...a],
+      comparing: [],
+      swapped: false,
+      sortedFrom,
+      pass,
+      comps: totalComps,
+      swaps: totalSwaps,
+    });
+    if (!swappedThisPass) break; // already sorted
+  }
+
+  // Final fully-sorted state
+  result.push({
+    array: [...a],
+    comparing: [],
+    swapped: false,
+    sortedFrom: 0,
+    pass: n - 1,
+    comps: totalComps,
+    swaps: totalSwaps,
+  });
+
+  return result;
+}
+
+// ── Rendering ───────────────────────────────────────────────────────────────
+function render() {
+  const step = steps[stepIdx];
+  const arr = step.array;
+  const maxVal = Math.max(...arr, 1);
+  const chart = document.getElementById('chartArea');
+  const bars = chart.querySelectorAll('.bar-wrap');
+
+  bars.forEach((wrap, i) => {
+    const bar = wrap.querySelector('.bar');
+    const lbl = wrap.querySelector('.bar-label');
+    const heightPx = Math.round((arr[i] / maxVal) * 220);
+    bar.style.height = `${heightPx}px`;
+    lbl.textContent = arr[i];
+
+    bar.className = 'bar';
+    if (i >= step.sortedFrom) {
+      bar.classList.add('sorted');
+    } else if (step.comparing.includes(i)) {
+      bar.classList.add(step.swapped ? 'swapping' : 'comparing');
+    } else {
+      bar.classList.add('default');
+    }
+  });
+
+  // Stats
+  document.getElementById('statPass').textContent = step.pass || '—';
+  document.getElementById('statStep').textContent =
+    `${stepIdx} / ${steps.length - 1}`;
+  document.getElementById('statComps').textContent = step.comps;
+  document.getElementById('statSwaps').textContent = step.swaps;
+}
+
+function buildChart(arr) {
+  const chart = document.getElementById('chartArea');
+  chart.innerHTML = '';
+  arr.forEach(() => {
+    const wrap = document.createElement('div');
+    wrap.className = 'bar-wrap';
+    const bar = document.createElement('div');
+    bar.className = 'bar default';
+    const lbl = document.createElement('div');
+    lbl.className = 'bar-label';
+    wrap.appendChild(bar);
+    wrap.appendChild(lbl);
+    chart.appendChild(wrap);
+  });
+}
+
+// ── Load helpers ────────────────────────────────────────────────────────────
+function initWith(arr) {
+  stopPlay();
+  buildChart(arr);
+  steps = computeSteps(arr);
+  stepIdx = 0;
+  render();
+}
+
+function loadCustom() {
+  const raw = document.getElementById('customInput').value.trim();
+  const input = document.getElementById('customInput');
+  const errEl = document.getElementById('errorMsg');
+  const nums = raw.split(/[\s,]+/).filter(Boolean).map(Number);
+  if (nums.length < 2 || nums.some(isNaN)) {
+    input.classList.add('error');
+    errEl.textContent = 'Enter at least 2 valid numbers separated by commas or spaces.';
+    return;
+  }
+  if (nums.length > 20) {
+    input.classList.add('error');
+    errEl.textContent = 'Please use at most 20 numbers for readability.';
+    return;
+  }
+  input.classList.remove('error');
+  errEl.textContent = '';
+  initWith(nums);
+}
+
+function loadRandom() {
+  const size = parseInt(document.getElementById('sizeSlider').value, 10);
+  const arr = Array.from({ length: size }, () => Math.floor(Math.random() * 95) + 5);
+  document.getElementById('customInput').value = arr.join(', ');
+  document.getElementById('customInput').classList.remove('error');
+  document.getElementById('errorMsg').textContent = '';
+  initWith(arr);
+}
+
+// ── Navigation ──────────────────────────────────────────────────────────────
+function stepNext() {
+  if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+  if (stepIdx === steps.length - 1) stopPlay();
+}
+
+function stepPrev() {
+  if (stepIdx > 0) { stepIdx--; render(); }
+}
+
+function resetViz() {
+  stopPlay();
+  stepIdx = 0;
+  render();
+}
+
+// ── Play / Pause ─────────────────────────────────────────────────────────────
+function togglePlay() {
+  if (playing) { stopPlay(); } else { startPlay(); }
+}
+
+function startPlay() {
+  if (stepIdx === steps.length - 1) stepIdx = 0; // restart if at end
+  playing = true;
+  document.getElementById('playBtn').textContent = '⏸ Pause';
+  document.getElementById('playBtn').classList.add('paused');
+  scheduleNext();
+}
+
+function scheduleNext() {
+  playTimer = setTimeout(() => {
+    stepNext();
+    if (playing && stepIdx < steps.length - 1) scheduleNext();
+  }, currentSpeed);
+}
+
+function stopPlay() {
+  playing = false;
+  clearTimeout(playTimer);
+  playTimer = null;
+  document.getElementById('playBtn').textContent = '▶ Play';
+  document.getElementById('playBtn').classList.remove('paused');
+}
+
+function onSpeedChange(val) {
+  const idx = parseInt(val, 10) - 1; // slider 1-5 → index 0-4
+  currentSpeed = SPEEDS[idx];
+  const labels = ['0.5x', '0.75x', '1x', '1.5x', '3x'];
+  document.getElementById('speedVal').textContent = labels[idx];
+}
+
+// ── Keyboard shortcuts ───────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight') stepNext();
+  else if (e.key === 'ArrowLeft') stepPrev();
+  else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+  else if (e.key === 'r' || e.key === 'R') resetViz();
+});
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+loadRandom();
+</script>
+</body>
+</html>
