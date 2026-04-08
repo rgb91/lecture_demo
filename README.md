@@ -18,4 +18,6 @@ Interactive step-by-step visualization of the bubble sort algorithm.
 
 ---
 
+### Insertion Sort
+
 More visualizations coming soon.
